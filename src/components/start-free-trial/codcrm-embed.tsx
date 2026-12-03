@@ -24,9 +24,10 @@ interface CodCRMEmbedProps {
   defaultParams?: Record<string, string>;
   /**
    * Shown if the embed is missing (404) or never becomes ready. For forms,
-   * readiness is a height postMessage. For booking pages, readiness is a 200
-   * from /api/codcrm-embed-status (book-data). The iframe is collapsed when
-   * this is shown so a dead booking calendar does not stay 720px tall.
+   * readiness is a height postMessage. For booking pages, reveal readiness is
+   * a 200 from /api/codcrm-embed-status (book-data); once ok:true, height
+   * still follows codcrmFormHeight. The iframe is collapsed when this is
+   * shown so a dead booking calendar does not stay 720px tall.
    */
   fallback?: ReactNode;
   fallbackTimeoutMs?: number;
@@ -114,8 +115,9 @@ export function CodCRMEmbed({
       if (!Number.isFinite(next) || next < 200) return;
       // A missing-slug status wins over any later height message.
       if (statusOkRef.current === false) return;
-      // Booking readiness is the status check, not a form-height postMessage.
-      if (kind === "booking") return;
+      // Booking readiness is still the status check: ignore height until
+      // status is ok:true. Once live, apply codcrmFormHeight like forms.
+      if (kind === "booking" && statusOkRef.current !== true) return;
       // If the status API is unreachable (ok: null), a live form can still
       // reveal itself from its own height message. A latched ok:false wins.
       readyRef.current = true;
@@ -195,7 +197,9 @@ export function CodCRMEmbed({
         visibility: revealIframe ? "visible" : "hidden",
         opacity: revealIframe ? 1 : 0,
       }}
-      scrolling="no"
+      // Live booking pages grow via codcrmFormHeight; keep scrolling off for
+      // forms so a short card never shows an inner scrollbar.
+      {...(kind === "booking" ? {} : { scrolling: "no" as const })}
     />
   );
 

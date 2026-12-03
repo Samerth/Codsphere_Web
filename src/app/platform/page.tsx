@@ -77,7 +77,7 @@ export default function PlatformPage() {
             <p className="text-white/70 text-xl leading-relaxed mb-8">
               One system for intake, tracking, and delivery. Built for shops where every order is different.
             </p>
-            <Link href="/contact">
+            <Link href="/contact#book">
               <button className="cursor-pointer rounded-full bg-gradient-to-r from-[#33FCFE] to-[#010B66] text-white text-[15px] lg:text-[18px] p-[3px]">
                 <div className="flex justify-center items-center gap-3 rounded-full px-8 py-4 bg-gradient-to-l from-[#33fbfe] to-[#010B66]">
                   <div className="bg-gradient-to-t from-[#33FCFE] to-[#010B66] text-white rounded-full p-0.5">
@@ -183,7 +183,7 @@ export default function PlatformPage() {
           <p className="text-black/60 text-lg mb-8 max-w-xl mx-auto">
             Show us an order that should have gone better. We'll walk you through how it would move through a system built for custom work.
           </p>
-          <Link href="/contact">
+          <Link href="/contact#book">
             <button className="cursor-pointer rounded-full bg-gradient-to-r from-[#33FCFE] to-[#010B66] text-white text-[15px] lg:text-[18px] p-[3px]">
               <div className="flex justify-center items-center gap-3 rounded-full px-8 py-4 bg-gradient-to-l from-[#33fbfe] to-[#010B66]">
                 <div className="bg-gradient-to-t from-[#33FCFE] to-[#010B66] text-white rounded-full p-0.5">

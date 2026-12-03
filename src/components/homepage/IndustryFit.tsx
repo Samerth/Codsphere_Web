@@ -93,7 +93,7 @@ export default function IndustryFit() {
                 we'll tell you honestly if we can help.
               </p>
               <Link
-                href="/contact"
+                href="/contact#book"
                 className="inline-flex items-center gap-2 text-cyan-600 font-medium mt-4 hover:gap-3 transition-all"
               >
                 Start a conversation <ArrowRight className="w-4 h-4" />

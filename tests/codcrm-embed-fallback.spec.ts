@@ -60,7 +60,25 @@ async function isVisiblyShown(page: Page, selector: string) {
   });
 }
 
+async function mockMissingBookingAndNewsletter(page: Page) {
+  await page.route("**/api/codcrm-embed-status**", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const kind = params.get("kind");
+    const slug = params.get("slug");
+    if (kind === "booking" || slug === "website-newsletter") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: false, error: "not found" }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+}
+
 async function assertContactBookingCollapsed(page: Page) {
+  await mockMissingBookingAndNewsletter(page);
   await installFlashProbe(page);
   await page.goto("/contact#book", { waitUntil: "domcontentloaded" });
 
@@ -129,6 +147,14 @@ test.describe("CodCRM embed fallback isolation on /contact", () => {
           status: 200,
           contentType: "application/json",
           body: JSON.stringify({ ok: null, error: "unreachable" }),
+        });
+        return;
+      }
+      if (params.get("kind") === "booking" || params.get("slug") === "website-newsletter") {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: false, error: "not found" }),
         });
         return;
       }

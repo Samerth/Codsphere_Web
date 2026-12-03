@@ -47,11 +47,11 @@ const benefits = [
 export default function ContactPage() {
   return (
     <div className="min-h-screen bg-white overflow-x-hidden">
-      <section
-        id="book"
-        className="bg-black py-20 -mt-20 sm:-mt-[88px] lg:-mt-[104px] pt-32 sm:pt-36 lg:pt-40 scroll-mt-28"
-      >
-        <div className="container-wrapper">
+      <section className="bg-black py-20 -mt-20 sm:-mt-[88px] lg:-mt-[104px] pt-48 sm:pt-52 lg:pt-56">
+        {/* Anchor on the content box (not the underlapped section edge) so
+            /contact#book + scroll-mt clear the sticky nav. Extra pt offsets
+            the negative margin so the heading is not covered. */}
+        <div id="book" className="container-wrapper scroll-mt-28">
           <div className="max-w-3xl mb-10">
             <h1 className="text-white text-4xl sm:text-5xl font-bold leading-tight mb-6">
               Book a 30-minute call
@@ -61,7 +61,7 @@ export default function ContactPage() {
             </p>
           </div>
 
-          <div className="relative overflow-hidden max-w-[900px]">
+          <div className="relative max-w-[900px]">
             <div
               className="absolute -inset-6 bg-[#33FCFE]/20 blur-3xl rounded-full pointer-events-none"
               aria-hidden
