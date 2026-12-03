@@ -12,6 +12,7 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 
 const BOOKING_IFRAME = "#book iframe[title='Book a 30-minute call']";
 const MOCK_POST_SLOT_HEIGHT = 994;
+const MOCK_CONFIRMED_HEIGHT = 420;
 
 const MOCK_BOOKING_HTML = `<!DOCTYPE html>
 <html>
@@ -31,20 +32,31 @@ const MOCK_BOOKING_HTML = `<!DOCTYPE html>
         Confirm 9:00 AM on Thu, Dec 3
       </button>
     </form>
+    <div id="booked" style="display:none;padding:24px;">
+      <h2>You're booked!</h2>
+      <p>Confirmation details</p>
+    </div>
     <script>
-      function postHeight() {
-        var h = Math.max(
-          document.documentElement.scrollHeight,
-          document.body.scrollHeight,
-          200
-        );
+      function postHeight(h, scrollTop) {
+        var payload = { type: "codcrmFormHeight", height: h };
+        if (scrollTop) payload.scrollTop = true;
+        window.parent.postMessage(payload, "*");
+        // Legacy shape still used by forms / older embeds.
         window.parent.postMessage({ codcrmFormHeight: h }, "*");
       }
-      postHeight();
+      // Starting height matches the marketing minHeight (not a sticky floor).
+      postHeight(720);
       document.getElementById("slot").addEventListener("click", function () {
         document.getElementById("details").style.display = "block";
         document.body.style.minHeight = "${MOCK_POST_SLOT_HEIGHT}px";
-        postHeight();
+        postHeight(${MOCK_POST_SLOT_HEIGHT});
+      });
+      document.getElementById("confirm").addEventListener("click", function () {
+        document.getElementById("calendar").style.display = "none";
+        document.getElementById("details").style.display = "none";
+        document.getElementById("booked").style.display = "block";
+        document.body.style.minHeight = "${MOCK_CONFIRMED_HEIGHT}px";
+        postHeight(${MOCK_CONFIRMED_HEIGHT}, true);
       });
     </script>
   </body>
@@ -130,6 +142,57 @@ test.describe("Live CodCRM booking embed resize", () => {
     // Sticky nav is ~88–104px on desktop; heading must clear it.
     expect(top).toBeGreaterThanOrEqual(100);
     expect(top).toBeLessThan(280);
+  });
+
+  test("shrinks after confirmation and scrolls the iframe top into view at 390", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Prefer instant scroll so the assertion does not race smooth scrolling.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mockLiveBooking(page);
+    await page.goto("/contact#book", { waitUntil: "domcontentloaded" });
+
+    const iframe = page.locator(BOOKING_IFRAME);
+    await expect(iframe).toBeVisible({ timeout: 10_000 });
+
+    const frame = page.frameLocator(BOOKING_IFRAME);
+    await frame.getByRole("button", { name: "9:00 AM" }).click();
+    await expect
+      .poll(async () => iframe.evaluate((node) => (node as HTMLIFrameElement).getBoundingClientRect().height), {
+        timeout: 5_000,
+      })
+      .toBeGreaterThanOrEqual(MOCK_POST_SLOT_HEIGHT - 20);
+
+    const heightGrown = await iframe.evaluate(
+      (node) => (node as HTMLIFrameElement).getBoundingClientRect().height,
+    );
+
+    // Scroll down so a shrink + scrollTop must pull the iframe top back into view.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await frame.getByRole("button", { name: /Confirm 9:00 AM/i }).click();
+
+    await expect
+      .poll(async () => iframe.evaluate((node) => (node as HTMLIFrameElement).getBoundingClientRect().height), {
+        timeout: 5_000,
+      })
+      .toBeLessThanOrEqual(MOCK_CONFIRMED_HEIGHT + 20);
+
+    const heightShrunk = await iframe.evaluate(
+      (node) => (node as HTMLIFrameElement).getBoundingClientRect().height,
+    );
+    expect(heightShrunk).toBeLessThan(heightGrown);
+    expect(heightShrunk).toBeLessThan(500);
+
+    await expect
+      .poll(async () => {
+        const box = await iframe.boundingBox();
+        return box ? box.y : Number.POSITIVE_INFINITY;
+      }, { timeout: 5_000 })
+      .toBeLessThan(160);
+
+    const topBox = await iframe.boundingBox();
+    expect(topBox, "iframe must remain in the document after shrink").toBeTruthy();
+    expect(topBox!.y).toBeGreaterThanOrEqual(0);
   });
 });
 
