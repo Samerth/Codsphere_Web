@@ -159,7 +159,7 @@ export default function PrintSignPage() {
               built for wide-format printing, vehicle wraps, banners, and sign manufacturing.
             </p>
             <Link
-              href="/contact"
+              href="/contact#book"
               className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#010b66] to-[#33fcfe] text-white text-lg font-medium px-8 py-4 rounded-full hover:opacity-90 transition-opacity"
             >
               Book a free 30-min order-flow map
@@ -318,7 +318,7 @@ export default function PrintSignPage() {
             Book a free 30-minute order-flow map. We'll show you how orders could move through a system built for print.
           </p>
           <Link
-            href="/contact"
+            href="/contact#book"
             className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#010b66] to-[#33fcfe] text-white text-lg font-medium px-8 py-4 rounded-full hover:opacity-90 transition-opacity"
           >
             Book a free 30-min order-flow map

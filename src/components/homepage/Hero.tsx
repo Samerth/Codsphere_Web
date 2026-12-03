@@ -53,8 +53,7 @@ export default function Hero() {
 
           {/* CTAs */}
           <div className="flex flex-col sm:flex-row gap-4">
-            {/* TODO: Replace /contact with calendar URL when available */}
-            <Link href="/contact">
+            <Link href="/contact#book">
               <button className="w-full sm:w-auto cursor-pointer rounded-xl bg-gradient-to-r from-[#33FCFE] to-[#010B66] text-white text-[15px] lg:text-[16px] xl:text-[18px] font-medium px-5 xl:px-6 py-3 inline-flex justify-center items-center gap-2 hover:opacity-90 transition-opacity whitespace-nowrap">
                 Book a free 30-min order-flow map
                 <ArrowRight className="w-5 h-5 shrink-0" />

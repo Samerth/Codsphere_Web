@@ -24,9 +24,10 @@ interface CodCRMEmbedProps {
   defaultParams?: Record<string, string>;
   /**
    * Shown if the embed is missing (404) or never becomes ready. For forms,
-   * readiness is a height postMessage. For booking pages, readiness is a 200
-   * from /api/codcrm-embed-status (book-data). The iframe is collapsed when
-   * this is shown so a dead booking calendar does not stay 720px tall.
+   * readiness is a height postMessage. For booking pages, reveal readiness is
+   * a 200 from /api/codcrm-embed-status (book-data); once ok:true, height
+   * still follows codcrmFormHeight. The iframe is collapsed when this is
+   * shown so a dead booking calendar does not stay 720px tall.
    */
   fallback?: ReactNode;
   fallbackTimeoutMs?: number;
@@ -46,7 +47,9 @@ export function CodCRMEmbed({
   fallbackTimeoutMs,
 }: CodCRMEmbedProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  /** Starting size only; postMessage heights may shrink below this (floor 200). */
   const [height, setHeight] = useState(minHeight);
+  const heightRef = useRef(minHeight);
   const [src, setSrc] = useState(`${codcrmEmbedPath(kind, slug)}?embed=1`);
   const [showFallback, setShowFallback] = useState(false);
   const readyRef = useRef(false);
@@ -101,27 +104,71 @@ export function CodCRMEmbed({
   }, [kind, slug, source, paramsKey, defaultParamsKey]);
 
   useEffect(() => {
-    setHeight((prev) => Math.max(prev, minHeight));
+    // Prop minHeight is a starting height only — do not re-raise after a shrink.
+    if (!readyRef.current) {
+      heightRef.current = minHeight;
+      setHeight(minHeight);
+    }
   }, [minHeight]);
 
   useEffect(() => {
+    const scrollIframeTopIntoView = () => {
+      const el = iframeRef.current;
+      if (!el) return;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    };
+
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== CODCRM_ORIGIN) return;
       if (event.source !== iframeRef.current?.contentWindow) return;
       const data = event.data;
       if (!data || typeof data !== "object") return;
-      const next = Number((data as { codcrmFormHeight?: unknown }).codcrmFormHeight);
-      if (!Number.isFinite(next) || next < 200) return;
-      // A missing-slug status wins over any later height message.
+
+      const payload = data as {
+        type?: unknown;
+        height?: unknown;
+        codcrmFormHeight?: unknown;
+        scrollTop?: unknown;
+      };
+
+      const isScrollOnly = payload.type === "codcrmScrollTop";
+      const isTypedHeight = payload.type === "codcrmFormHeight";
+      const rawHeight = isTypedHeight
+        ? Number(payload.height)
+        : Number(payload.codcrmFormHeight);
+      const hasHeight = Number.isFinite(rawHeight) && rawHeight >= 200;
+      const wantScrollTop = isScrollOnly || payload.scrollTop === true;
+
+      if (!hasHeight && !isScrollOnly) return;
+
+      // A missing-slug status wins over any later height / scroll message.
       if (statusOkRef.current === false) return;
-      // Booking readiness is the status check, not a form-height postMessage.
-      if (kind === "booking") return;
-      // If the status API is unreachable (ok: null), a live form can still
-      // reveal itself from its own height message. A latched ok:false wins.
-      readyRef.current = true;
-      setFormHeightReady(true);
-      setShowFallback(false);
-      setHeight(Math.ceil(next));
+      // Booking readiness is still the status check: ignore until ok:true.
+      if (kind === "booking" && statusOkRef.current !== true) return;
+
+      if (hasHeight) {
+        const next = Math.ceil(rawHeight);
+        const shrunk = next < heightRef.current;
+        heightRef.current = next;
+        // Apply decreases as well as increases — no Math.max / sticky floor
+        // beyond the 200px message gate.
+        readyRef.current = true;
+        setFormHeightReady(true);
+        setShowFallback(false);
+        setHeight(next);
+        if (shrunk || wantScrollTop) {
+          requestAnimationFrame(scrollIframeTopIntoView);
+        }
+        return;
+      }
+
+      if (wantScrollTop) {
+        requestAnimationFrame(scrollIframeTopIntoView);
+      }
     };
 
     window.addEventListener("message", onMessage);
@@ -188,14 +235,17 @@ export function CodCRMEmbed({
       ref={iframeRef}
       src={src}
       title={iframeTitle}
-      className="w-full rounded-[14px] bg-white block border-0 overflow-hidden"
+      className="w-full scroll-mt-28 rounded-[14px] bg-white block border-0 overflow-hidden"
       style={{
+        // Height follows postMessage both up and down; minHeight prop is only
+        // the initial state, not a sticky CSS floor.
         height: revealIframe ? height : 0,
-        minHeight: revealIframe ? minHeight : 0,
         visibility: revealIframe ? "visible" : "hidden",
         opacity: revealIframe ? 1 : 0,
       }}
-      scrolling="no"
+      // Live booking pages grow via codcrmFormHeight; keep scrolling off for
+      // forms so a short card never shows an inner scrollbar.
+      {...(kind === "booking" ? {} : { scrolling: "no" as const })}
     />
   );
 

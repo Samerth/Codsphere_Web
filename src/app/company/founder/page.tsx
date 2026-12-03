@@ -576,7 +576,7 @@ export default function FounderPage() {
               just a conversation about how work moves.
             </p>
             <Link
-              href="/contact"
+              href="/contact#book"
               className="inline-flex items-center justify-center gap-3 bg-white text-[#010b66] text-lg font-semibold px-8 py-4 rounded-xl hover:bg-white/90 transition-colors"
             >
               Book a free 30-min order-flow map

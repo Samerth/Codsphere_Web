@@ -355,7 +355,7 @@ export default function PricingPage() {
 
                   {/* CTA */}
                   <Link
-                    href="/contact"
+                    href="/contact#book"
                     className={`inline-flex items-center justify-center gap-2 w-full py-3 rounded-full font-medium transition-all ${
                       offer.featured
                         ? "bg-gradient-to-r from-[#33FCFE] to-[#608bf3] text-white hover:opacity-90"
@@ -408,7 +408,7 @@ export default function PricingPage() {
           <p className="text-black/60 text-lg mb-8 max-w-xl mx-auto">
             Start with a free 30-minute order-flow map. We'll give you a fixed quote — scope, timeline, and what's included.
           </p>
-          <Link href="/contact">
+          <Link href="/contact#book">
             <button className="cursor-pointer rounded-full bg-gradient-to-r from-[#33FCFE] to-[#010B66] text-white text-[15px] lg:text-[18px] p-[3px]">
               <div className="flex justify-center items-center gap-3 rounded-full px-8 py-4 bg-gradient-to-l from-[#33fbfe] to-[#010B66]">
                 <div className="bg-gradient-to-t from-[#33FCFE] to-[#010B66] text-white rounded-full p-0.5">

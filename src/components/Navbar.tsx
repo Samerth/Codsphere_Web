@@ -37,7 +37,7 @@ export default function Navbar() {
 
   const overlayRoutes = ["/", "/platform", "/projects", "/pricing", "/solutions", "/industries/print-sign", "/industries/custom-apparel"];
   const isOverlayPage = overlayRoutes.includes(pathname);
-  const bookHref = pathname === "/industries/custom-apparel" ? "#book" : "/contact";
+  const bookHref = pathname === "/industries/custom-apparel" ? "#book" : "/contact#book";
 
   useEffect(() => {
     const handleScroll = () => {
